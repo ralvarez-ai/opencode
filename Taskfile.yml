@@ -12,6 +12,7 @@ vars:
   OC_DIR:
     sh: echo "${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
   BLOCK: '{{.TASKFILE_DIR}}/scripts/apply-block.py'
+  MODEL_GUARD: '{{.TASKFILE_DIR}}/scripts/apply-model-guard.py'
   PROJECTS_ROOT:
     sh: echo "${PROJECTS_ROOT:-$HOME/Dev/active/projects}"
   RTK_VERSION: v1.1.0
@@ -28,6 +29,7 @@ tasks:
     desc: Apply the instructions block and the token tools
     cmds:
       - task: install:instructions
+      - task: install:models
       - task: install:tools
       - task: check
 
@@ -35,6 +37,13 @@ tasks:
     desc: Write the token-discipline block into the global AGENTS.md (backs up first)
     cmds:
       - python3 {{.BLOCK}} "{{.OC_DIR}}/AGENTS.md" instructions/token-discipline.md TOKEN_DISCIPLINE
+
+  install:models:
+    desc: Allow only opencode-go, disable Claude and the pricier models, pin the cheap default (backs up first)
+    status:
+      - python3 {{.MODEL_GUARD}} "{{.OC_DIR}}" instructions/model-guard.jsonc --check
+    cmds:
+      - python3 {{.MODEL_GUARD}} "{{.OC_DIR}}" instructions/model-guard.jsonc
 
   install:tools:
     desc: Install RTK, CodeGraph and context-mode and wire them into OpenCode
@@ -90,6 +99,7 @@ tasks:
         cfg_has() { grep -qs "$1" "$dir/opencode.jsonc" "$dir/opencode.json"; }
 
         if python3 {{.BLOCK}} "$dir/AGENTS.md" instructions/token-discipline.md TOKEN_DISCIPLINE --check; then note ok "AGENTS.md block"; else note MISS "AGENTS.md block"; gaps=$((gaps+1)); fi
+        if python3 {{.MODEL_GUARD}} "$dir" instructions/model-guard.jsonc --check; then note ok "model guard"; else note MISS "model guard"; gaps=$((gaps+1)); fi
         if rtk gain >/dev/null 2>&1 && [ -f "$dir/plugins/rtk.ts" ]; then note ok "rtk {{.RTK_VERSION}}"; else note MISS "rtk"; gaps=$((gaps+1)); fi
         if command -v codegraph >/dev/null && cfg_has '"codegraph"'; then note ok "codegraph"; else note MISS "codegraph"; gaps=$((gaps+1)); fi
         if cfg_has '"context-mode"'; then note ok "context-mode"; else note MISS "context-mode"; gaps=$((gaps+1)); fi
@@ -142,12 +152,13 @@ tasks:
         echo "$out" | grep -q "everything applied" || exit 1
 
   uninstall:
-    desc: Remove the AGENTS.md block (the tools stay; see README to remove them)
+    desc: Remove the AGENTS.md block and the model guard (the tools stay; see README to remove them)
     cmds:
       - python3 {{.BLOCK}} "{{.OC_DIR}}/AGENTS.md" instructions/token-discipline.md TOKEN_DISCIPLINE --remove
+      - python3 {{.MODEL_GUARD}} "{{.OC_DIR}}" instructions/model-guard.jsonc --remove
 
   lint:
     desc: Syntax-check the scripts
     cmds:
-      - python3 -m py_compile scripts/apply-block.py
+      - python3 -m py_compile scripts/apply-block.py scripts/apply-model-guard.py
       - echo ok

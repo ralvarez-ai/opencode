@@ -1,0 +1,35 @@
+// Model guard — only the opencode-go provider, no Claude, nothing above
+// $2/M output tokens (models.dev prices, 2026-12). Appended to
+// ~/.config/opencode/opencode.jsonc by `task install:models`.
+//
+// Claude Haiku is the exception to the price rule: the rest of the catalog is
+// subsidised, Haiku is not, so its low list price is billed in full and drains
+// the account at any token count.
+"model": "opencode-go/deepseek-v4.1-flash",
+"policies": [
+  { "action": "provider.use", "resource": "*", "effect": "deny" },
+  { "action": "provider.use", "resource": "opencode-go", "effect": "allow" }
+],
+"providers": {
+  "opencode-go": {
+    "models": {
+      "claude-haiku-5-5": { "disabled": true },
+      "gemini-4-argon": { "disabled": true },
+      "kimi-k3": { "disabled": true },
+      "kimi-k3.1-pro": { "disabled": true },
+      "grok-4.7": { "disabled": true },
+      "qwen3.8-max": { "disabled": true },
+      "qwen4-max": { "disabled": true },
+      "glm-5.4": { "disabled": true },
+      "glm-5.3": { "disabled": true },
+      "minimax-m4": { "disabled": true },
+      "step-5": { "disabled": true },
+      "hy4": { "disabled": true }
+    }
+  }
+},
+"agents": {
+  "title": { "model": "opencode-go/deepseek-v4.1-flash" },
+  "summary": { "model": "opencode-go/deepseek-v4.1-flash" },
+  "compaction": { "model": "opencode-go/deepseek-v4.1-flash" }
+},

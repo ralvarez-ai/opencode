@@ -17,6 +17,17 @@ All notable changes to this repository. Format based on
   `task check` reports it and counts a gap. `task index:repos` indexes the missing repos and
   adds `.codegraph/` to their `.gitignore`. CodeGraph does nothing in an unindexed repo, so
   without this a repo silently falls back to grep.
+- `task install:models` writes the `MODEL_GUARD` block into `~/.config/opencode/opencode.jsonc`:
+  a `provider.use` policy denies every provider except `opencode-go`,
+  `providers.opencode-go.models.*.disabled` hides Claude and every model priced above $2/M
+  output tokens (models.dev), and the root model plus the hidden `title`, `summary` and
+  `compaction` agents are pinned to `opencode-go/deepseek-v4.1-flash`. Claude Haiku is blocked
+  by name rather than by price: the rest of the catalog is subsidised, Haiku is billed at full
+  list price and drains the account at any token count. `task check` reports the block as a
+  gap when it is missing or stale.
+- `scripts/apply-model-guard.py` applies, checks and removes that JSONC block by marker; it
+  backs up the config first and refuses to shadow a `model`, `policies`, `providers` or
+  `agents` key defined outside the block.
 
 ### Changed
 
