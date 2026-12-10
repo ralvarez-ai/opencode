@@ -28,6 +28,10 @@ All notable changes to this repository. Format based on
 - `scripts/apply-model-guard.py` applies, checks and removes that JSONC block by marker; it
   backs up the config first and refuses to shadow a `model`, `policies`, `providers` or
   `agents` key defined outside the block.
+- `docs/` tree following the `docs-architect` skill, pinned in the project manifest:
+  `docs/README.md`, the item-layout backlog under `docs/backlog/` (`project.md`,
+  `pending/`, `templates/`), and the `k3n7xq` item recording why Claude Haiku is blocked
+  by name rather than by the $2/M threshold.
 
 ### Changed
 
