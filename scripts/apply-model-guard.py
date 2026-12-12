@@ -13,6 +13,7 @@ servers, permissions) is left alone. The block owns the `model`, `policies`,
 already defined outside the block instead of shadowing it.
 """
 
+from enum import Enum
 import re
 import shutil
 import sys
@@ -22,17 +23,30 @@ from pathlib import Path
 START = "// MODEL_GUARD_START"
 END = "// MODEL_GUARD_END"
 OWNED = ("model", "policies", "providers", "agents")
+CONFIG_NAMES = ("opencode.jsonc", "opencode.json")
+DEFAULT_CONFIG_NAME = CONFIG_NAMES[0]
+BACKUP_STAMP_FORMAT = "%Y%m%d-%H%M%S"
 COMMENTS = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
+MIN_ARGS = 3
+EXIT_OK = 0
+EXIT_ERROR = 1
+EXIT_USAGE = 2
+
+
+class Mode(str, Enum):
+    APPLY = "--apply"
+    CHECK = "--check"
+    REMOVE = "--remove"
 
 
 def resolve(arg: str) -> Path:
     path = Path(arg).expanduser()
     if not path.is_dir():
         return path
-    for name in ("opencode.jsonc", "opencode.json"):
+    for name in CONFIG_NAMES:
         if (path / name).exists():
             return path / name
-    return path / "opencode.jsonc"
+    return path / DEFAULT_CONFIG_NAME
 
 
 def block_pattern() -> re.Pattern:
@@ -53,50 +67,54 @@ def render(source: str, empty: bool) -> str:
 
 
 def main() -> int:
-    if len(sys.argv) < 3:
+    if len(sys.argv) < MIN_ARGS:
         print(__doc__, file=sys.stderr)
-        return 2
+        return EXIT_USAGE
     target, source = resolve(sys.argv[1]), Path(sys.argv[2])
-    mode = sys.argv[3] if len(sys.argv) > 3 else "--apply"
+    raw_mode = sys.argv[3] if len(sys.argv) > MIN_ARGS else Mode.APPLY.value
+    try:
+        mode = Mode(raw_mode)
+    except ValueError:
+        print(f"unknown mode {raw_mode}", file=sys.stderr)
+        return EXIT_USAGE
 
     current = target.read_text() if target.exists() else ""
     pattern = block_pattern()
     stripped = pattern.sub("", current)
     expected = render(source.read_text(), is_empty_object(stripped) or not stripped.strip())
 
-    if mode == "--check":
+    if mode is Mode.CHECK:
         found = pattern.search(current)
-        return 0 if found and found.group(0).strip() == expected.strip() else 1
+        return EXIT_OK if found and found.group(0).strip() == expected.strip() else EXIT_ERROR
 
-    if mode == "--remove":
+    if mode is Mode.REMOVE:
         updated = stripped
-    elif mode == "--apply":
+    else:
         for key in OWNED:
             if re.search(rf'"{key}"\s*:', stripped):
                 print(f"refusing: {target} already defines \"{key}\" outside the guard block;\n"
                       f"merge {source} by hand or drop that key", file=sys.stderr)
-                return 1
+                return EXIT_ERROR
         if pattern.search(current):
             updated = pattern.sub(lambda _: expected, current, count=1)
         else:
             brace = current.find("{")
             if brace < 0:
                 print(f"refusing: no JSON object in {target}", file=sys.stderr)
-                return 1
+                return EXIT_ERROR
             updated = current[:brace + 1] + "\n" + expected + current[brace + 1:].lstrip("\n")
-    else:
-        print(f"unknown mode {mode}", file=sys.stderr)
-        return 2
 
     if updated == current:
         print(f"  = MODEL_GUARD block unchanged in {target}")
-        return 0
+        return EXIT_OK
     if target.exists():
-        shutil.copy2(target, target.with_name(f"{target.name}.bak.{time.strftime('%Y%m%d-%H%M%S')}"))
+        stamp = time.strftime(BACKUP_STAMP_FORMAT)
+        shutil.copy2(target, target.with_name(f"{target.name}.bak.{stamp}"))
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(updated)
-    print(f"  ✓ MODEL_GUARD block {'removed from' if mode == '--remove' else 'written to'} {target}")
-    return 0
+    action = "removed from" if mode is Mode.REMOVE else "written to"
+    print(f"  ✓ MODEL_GUARD block {action} {target}")
+    return EXIT_OK
 
 
 if __name__ == "__main__":
