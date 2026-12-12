@@ -8,3 +8,6 @@ __pycache__/
 # Skills installed by `rsk install` (symlinks into the rsk cache; rsk.lock pins them)
 .claude/skills/
 .opencode/skills/
+
+# Skills installed by rsk (symlinks into the rsk cache; rsk.lock pins them)
+.agents/skills/
