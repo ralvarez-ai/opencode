@@ -25,6 +25,12 @@ All notable changes to this repository. Format based on
   by name rather than by price: the rest of the catalog is subsidised, Haiku is billed at full
   list price and drains the account at any token count. `task check` reports the block as a
   gap when it is missing or stale.
+- `task install:ignore` (`scripts/apply-read-ignore.py` + `instructions/read-ignore.json`)
+  writes a `READ_IGNORE` marker block inside `permissions` in
+  `~/.config/opencode/opencode.jsonc` denying reads of Python, Go, and TypeScript
+  noise (dependencies, caches, build outputs, and lockfiles) while preserving
+  foreign entries and comments. `task check` reports it, `task uninstall` removes
+  it.
 - `scripts/apply-model-guard.py` applies, checks and removes that JSONC block by marker; it
   backs up the config first and refuses to shadow a `model`, `policies`, `providers` or
   `agents` key defined outside the block.
