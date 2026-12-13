@@ -1,0 +1,9 @@
+// Automatic preflight compaction before hitting the model context limit.
+// Appended to ~/.config/opencode/opencode.jsonc by `task install:compaction`.
+"compaction": {
+  "auto": true,
+  "keep": {
+    "tokens": 15000
+  },
+  "buffer": 20000
+},
