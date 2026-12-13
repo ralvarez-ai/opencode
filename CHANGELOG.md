@@ -6,6 +6,16 @@ All notable changes to this repository. Format based on
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-13
+
+### Changed
+
+- Extracted shared OpenCode plugin helpers and constants into
+  `lib/plugin-common.ts` (installed to `~/.config/opencode/lib/plugin-common.ts`),
+  eliminating duplicated boilerplate between `plugins/model-lock.ts` and
+  `plugins/cache-watch.ts`, and unified `instructions/cache-watch.json` with
+  `uses_plan`/`ttl_seconds` rules.
+
 ## [0.2.0] - 2026-12-13
 
 ### Added
