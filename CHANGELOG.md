@@ -6,6 +6,16 @@ All notable changes to this repository. Format based on
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-13
+
+### Added
+
+- `instructions/cache-watch.json` and `plugins/cache-watch.ts` (installed by
+  `task install:cache-watch` and `task install:plugins`) with provider/plan cache
+  TTL constants (`opencode-go` 30m, `google` 5m, `anthropic` 5m Pro / 1h Max;
+  overridable via `OPENCODE_PLAN` or `OPENCODE_CACHE_TTL_SECONDS`) blocking once
+  per expired idle episode.
+
 ## [0.1.0] - 2026-12-13
 
 ### Added

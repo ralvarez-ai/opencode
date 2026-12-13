@@ -11,6 +11,8 @@ applied idempotently by `task install`. The Claude Code counterpart is the sibli
 | Instructions block | `instructions/token-discipline.md` | `~/.config/opencode/AGENTS.md` (marked block `TOKEN_DISCIPLINE`) |
 | Model guard | `instructions/model-guard.jsonc` | `~/.config/opencode/opencode.jsonc` (marked block `MODEL_GUARD`) |
 | Model lock plugin | `plugins/model-lock.ts` | `~/.config/opencode/plugins/model-lock.ts` |
+| Cache watch config | `instructions/cache-watch.json` | `~/.config/opencode/cache-watch.json` |
+| Cache watch plugin | `plugins/cache-watch.ts` | `~/.config/opencode/plugins/cache-watch.ts` |
 | RTK | `task install:rtk` | `~/.local/bin/rtk` + `~/.config/opencode/plugins/rtk.ts` |
 | CodeGraph | `task install:codegraph` | npm global + `mcp.servers.codegraph` in `opencode.jsonc`; `task index:repos` indexes every repo |
 | context-mode | `task install:context-mode` | `plugins` in `opencode.jsonc` |
@@ -48,6 +50,11 @@ task uninstall    # remove the instructions block
 - **Model lock plugin** (`plugins/model-lock.ts`): locks each session ID to its
   initial `providerID/modelID` (and thinking `variant`) on the first prompt so
   mid-session switches are blocked instead of busting the prompt prefix cache.
+- **Cache watch plugin** (`plugins/cache-watch.ts` + `instructions/cache-watch.json`):
+  predicts prompt-cache expiry per provider/plan TTL (`opencode-go` 30m,
+  `google` 5m, `anthropic` 5m Pro / 1h Max; overridable via `OPENCODE_PLAN` or
+  `OPENCODE_CACHE_TTL_SECONDS`) and blocks once per expired idle episode so you
+  can `/clear` or resend deliberately.
 - **`opencode mcp list`** in 2.1.x does not show servers under `mcp.servers`; check with
   `opencode debug config`, or ask the agent to list its tools.
 - The built-in `explore` subagent is left as it is: an override replaces its prompt.
