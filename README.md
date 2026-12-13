@@ -10,6 +10,7 @@ applied idempotently by `task install`. The Claude Code counterpart is the sibli
 |---|---|---|
 | Instructions block | `instructions/token-discipline.md` | `~/.config/opencode/AGENTS.md` (marked block `TOKEN_DISCIPLINE`) |
 | Model guard | `instructions/model-guard.jsonc` | `~/.config/opencode/opencode.jsonc` (marked block `MODEL_GUARD`) |
+| Compaction | `instructions/compaction.jsonc` | `~/.config/opencode/opencode.jsonc` (marked block `COMPACTION`) |
 | Model lock plugin | `plugins/model-lock.ts` | `~/.config/opencode/plugins/model-lock.ts` |
 | Cache watch config | `instructions/cache-watch.json` | `~/.config/opencode/cache-watch.json` |
 | Cache watch plugin | `plugins/cache-watch.ts` | `~/.config/opencode/plugins/cache-watch.ts` |
@@ -50,6 +51,9 @@ task uninstall    # remove the instructions block
 - **Model lock plugin** (`plugins/model-lock.ts`): locks each session ID to its
   initial `providerID/modelID` (and thinking `variant`) on the first prompt so
   mid-session switches are blocked instead of busting the prompt prefix cache.
+- **Compaction** (`instructions/compaction.jsonc`): enables automatic preflight
+  compaction (`auto: true`, `keep.tokens: 15000`, `buffer: 20000`) in
+  `opencode.jsonc` using the `compaction` agent pinned by `MODEL_GUARD`.
 - **Cache watch plugin** (`plugins/cache-watch.ts` + `instructions/cache-watch.json`):
   predicts prompt-cache expiry per provider/plan TTL (`opencode-go` 30m,
   `google` 5m, `anthropic` 5m Pro / 1h Max; overridable via `OPENCODE_PLAN` or

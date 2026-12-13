@@ -6,6 +6,18 @@ All notable changes to this repository. Format based on
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-13
+
+### Added
+
+- `instructions/compaction.jsonc` and `scripts/apply-compaction.py` (sharing
+  `scripts/jsonc_block.py` with `scripts/apply-model-guard.py`) writing the
+  `COMPACTION` block (`auto: true`, `keep.tokens: 15000`, `buffer: 20000`) into
+  `~/.config/opencode/opencode.jsonc`; wired into `task install:compaction`,
+  `task check`, and `task uninstall`.
+- `docs/backlog/done/` items recording the model-lock/cache-watch plugins and
+  preflight compaction block.
+
 ## [0.2.1] - 2026-12-13
 
 ### Changed
