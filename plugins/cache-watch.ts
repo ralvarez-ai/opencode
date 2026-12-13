@@ -1,25 +1,35 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
-import { homedir } from "node:os"
 import { join } from "node:path"
+import {
+  CACHE_CONFIG_FILENAME,
+  DEFAULT_PLAN,
+  DEFAULT_TTL_SECONDS,
+  EPISODE_PREFIX,
+  MAX_FALLBACK_TTL_SECONDS,
+  PRO_FALLBACK_TTL_SECONDS,
+  SECONDS_PER_MINUTE,
+  createPromptPlugin,
+  opencodeConfigDir,
+  sanitizeId,
+  stateDirFor,
+} from "../lib/plugin-common.ts"
 
-const INTERNAL_AGENTS = new Set(["title", "summary", "compaction"])
-const DEFAULT_TTL_SECONDS = 1800
+const CACHE_WATCH_SUBDIR = "cache-watch"
+const PLAN_PROVIDERS = new Set(["anthropic"])
+const PLAN_MODEL_TOKEN = "claude"
+
+type ProviderRule = number | { ttl_seconds?: number; uses_plan?: boolean }
 
 type CacheWatchConfig = {
   default_plan?: string
   default_ttl_seconds?: number
-  plans?: Record<string, { anthropic_ttl_seconds?: number }>
-  providers?: Record<string, number>
-}
-
-function opencodeConfigDir(): string {
-  const xdg = process.env.XDG_CONFIG_HOME?.trim()
-  return join(xdg ? xdg : join(homedir(), ".config"), "opencode")
+  plans?: Record<string, { ttl_seconds?: number }>
+  providers?: Record<string, ProviderRule>
 }
 
 function loadConfig(cfgDir: string): CacheWatchConfig {
   try {
-    return JSON.parse(readFileSync(join(cfgDir, "cache-watch.json"), "utf8"))
+    return JSON.parse(readFileSync(join(cfgDir, CACHE_CONFIG_FILENAME), "utf8"))
   } catch {
     return {}
   }
@@ -32,9 +42,15 @@ function parseIntEnv(value: string | undefined): number | null {
   return Number.parseInt(trimmed, 10)
 }
 
+function resolvePlanTtl(cfg: CacheWatchConfig, plan: string): number {
+  const configured = cfg.plans?.[plan]?.ttl_seconds
+  if (typeof configured === "number" && Number.isFinite(configured)) return configured
+  return plan === "pro" || plan === "api" ? PRO_FALLBACK_TTL_SECONDS : MAX_FALLBACK_TTL_SECONDS
+}
+
 /**
  * Resolve the expected prompt-cache TTL (in seconds) from env overrides,
- * active plan (for Anthropic/Claude), or provider defaults in cache-watch.json.
+ * active plan, or provider rules in cache-watch.json.
  */
 export function resolveCacheTtlSeconds(
   providerID: string,
@@ -51,21 +67,24 @@ export function resolveCacheTtlSeconds(
     process.env.OPENCODE_PLAN ??
     process.env.CLAUDE_PLAN ??
     cfg.default_plan ??
-    "max"
+    DEFAULT_PLAN
   )
     .trim()
     .toLowerCase()
 
   const p = providerID.toLowerCase()
-  const m = modelID.toLowerCase()
-  if (p === "anthropic" || m.includes("claude")) {
-    const configured = cfg.plans?.[plan]?.anthropic_ttl_seconds
-    if (typeof configured === "number" && Number.isFinite(configured)) return configured
-    return plan === "pro" || plan === "api" ? 300 : 3600
+  const rule = cfg.providers?.[providerID] ?? cfg.providers?.[p]
+  if (typeof rule === "number" && Number.isFinite(rule)) return rule
+  if (rule && typeof rule === "object") {
+    if (rule.uses_plan) return resolvePlanTtl(cfg, plan)
+    if (typeof rule.ttl_seconds === "number" && Number.isFinite(rule.ttl_seconds)) {
+      return rule.ttl_seconds
+    }
   }
 
-  const providerTtl = cfg.providers?.[providerID] ?? cfg.providers?.[p]
-  if (typeof providerTtl === "number" && Number.isFinite(providerTtl)) return providerTtl
+  if (PLAN_PROVIDERS.has(p) || modelID.toLowerCase().includes(PLAN_MODEL_TOKEN)) {
+    return resolvePlanTtl(cfg, plan)
+  }
 
   if (typeof cfg.default_ttl_seconds === "number" && Number.isFinite(cfg.default_ttl_seconds)) {
     return cfg.default_ttl_seconds
@@ -84,8 +103,8 @@ export function checkCacheIdle(
   cfgDir = opencodeConfigDir(),
   nowSeconds = Math.floor(Date.now() / 1000)
 ): string | null {
-  const safeId = sessionID.replace(/[^a-zA-Z0-9._-]/g, "_")
-  const stateDir = join(cfgDir, "state", "cache-watch")
+  const safeId = sanitizeId(sessionID)
+  const stateDir = stateDirFor(cfgDir, CACHE_WATCH_SUBDIR)
   const stateFile = join(stateDir, safeId)
 
   let rawStamp = ""
@@ -109,55 +128,25 @@ export function checkCacheIdle(
     return null
   }
 
-  const episodeFile = join(stateDir, `block-${safeId}-${lastStamp}`)
+  const episodeFile = join(stateDir, `${EPISODE_PREFIX}${safeId}-${lastStamp}`)
   if (existsSync(episodeFile)) {
     writeFileSync(stateFile, `${nowSeconds}\n`, "utf8")
     return null
   }
 
   writeFileSync(episodeFile, "", "utf8")
-  const idleMin = Math.floor(idle / 60)
-  const ttlMin = Math.floor(ttl / 60)
+  const idleMin = Math.floor(idle / SECONDS_PER_MINUTE)
+  const ttlMin = Math.floor(ttl / SECONDS_PER_MINUTE)
   return (
     `Cache likely expired (${idleMin}m idle, TTL ${ttlMin}m for ${providerID}/${modelID}). ` +
     `Prompt was not sent: run /clear to start clean, or resend to continue and rebuild.`
   )
 }
 
-function handlePromptEvent(event: any): void {
-  const agent = typeof event?.agent === "string" ? event.agent : ""
-  if (INTERNAL_AGENTS.has(agent)) return
-
-  const sessionID = typeof event?.sessionID === "string" ? event.sessionID.trim() : ""
-  const providerID = typeof event?.model?.providerID === "string" ? event.model.providerID.trim() : ""
-  const modelID = typeof event?.model?.modelID === "string" ? event.model.modelID.trim() : ""
-  if (!sessionID || !providerID || !modelID) return
-
+const CacheWatchPlugin = createPromptPlugin("cache-watch", ({ sessionID, providerID, modelID }) => {
   const err = checkCacheIdle(sessionID, providerID, modelID)
   if (err) throw new Error(err)
-}
-
-/**
- * OpenCode 2.x (and 1.x fallback) plugin that predicts prompt-cache expiry
- * from plan/provider TTL constants and blocks once per expired idle episode.
- */
-const CacheWatchPlugin = {
-  id: "cache-watch",
-
-  async setup(ctx: any) {
-    await ctx?.session?.hook?.("prompt", async (event: any) => {
-      handlePromptEvent(event)
-    })
-  },
-
-  async server() {
-    return {
-      "chat.message": async (input: any) => {
-        handlePromptEvent(input)
-      },
-    }
-  },
-}
+})
 
 export default CacheWatchPlugin
 export { CacheWatchPlugin }

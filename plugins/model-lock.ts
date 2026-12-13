@@ -1,14 +1,13 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
-import { homedir } from "node:os"
 import { join } from "node:path"
+import {
+  createPromptPlugin,
+  opencodeConfigDir,
+  sanitizeId,
+  stateDirFor,
+} from "../lib/plugin-common.ts"
 
-const INTERNAL_AGENTS = new Set(["title", "summary", "compaction"])
-
-function defaultStateDir(): string {
-  const xdg = process.env.XDG_CONFIG_HOME?.trim()
-  const base = xdg ? xdg : join(homedir(), ".config")
-  return join(base, "opencode", "state", "model-lock")
-}
+const MODEL_LOCK_SUBDIR = "model-lock"
 
 /**
  * Record the initial model for a session on first turn, or return an error
@@ -17,10 +16,9 @@ function defaultStateDir(): string {
 export function checkOrLockModel(
   sessionID: string,
   modelKey: string,
-  stateDir = defaultStateDir()
+  stateDir = stateDirFor(opencodeConfigDir(), MODEL_LOCK_SUBDIR)
 ): string | null {
-  const safeId = sessionID.replace(/[^a-zA-Z0-9._-]/g, "_")
-  const lockFile = join(stateDir, safeId)
+  const lockFile = join(stateDir, sanitizeId(sessionID))
 
   let locked = ""
   try {
@@ -43,48 +41,11 @@ export function checkOrLockModel(
   )
 }
 
-function handlePromptEvent(event: any): void {
-  const agent = typeof event?.agent === "string" ? event.agent : ""
-  if (INTERNAL_AGENTS.has(agent)) return
-
-  const sessionID = typeof event?.sessionID === "string" ? event.sessionID.trim() : ""
-  const providerID = typeof event?.model?.providerID === "string" ? event.model.providerID.trim() : ""
-  const modelID = typeof event?.model?.modelID === "string" ? event.model.modelID.trim() : ""
-  const variant =
-    typeof event?.model?.variant === "string"
-      ? event.model.variant.trim()
-      : typeof event?.variant === "string"
-        ? event.variant.trim()
-        : ""
-
-  if (!sessionID || !providerID || !modelID) return
-
+const ModelLockPlugin = createPromptPlugin("model-lock", ({ sessionID, providerID, modelID, variant }) => {
   const modelKey = variant ? `${providerID}/${modelID}#${variant}` : `${providerID}/${modelID}`
   const err = checkOrLockModel(sessionID, modelKey)
   if (err) throw new Error(err)
-}
-
-/**
- * OpenCode 2.x (and 1.x fallback) plugin that locks each session to its
- * initial provider/model/variant to preserve the prompt prefix cache.
- */
-const ModelLockPlugin = {
-  id: "model-lock",
-
-  async setup(ctx: any) {
-    await ctx?.session?.hook?.("prompt", async (event: any) => {
-      handlePromptEvent(event)
-    })
-  },
-
-  async server() {
-    return {
-      "chat.message": async (input: any) => {
-        handlePromptEvent(input)
-      },
-    }
-  },
-}
+})
 
 export default ModelLockPlugin
 export { ModelLockPlugin }

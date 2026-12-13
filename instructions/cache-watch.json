@@ -3,19 +3,30 @@
   "default_ttl_seconds": 1800,
   "plans": {
     "pro": {
-      "anthropic_ttl_seconds": 300
+      "ttl_seconds": 300
     },
     "api": {
-      "anthropic_ttl_seconds": 300
+      "ttl_seconds": 300
     },
     "max": {
-      "anthropic_ttl_seconds": 3600
+      "ttl_seconds": 3600
     }
   },
   "providers": {
-    "opencode-go": 1800,
-    "deepseek": 1800,
-    "google": 300,
-    "openai": 300
+    "anthropic": {
+      "uses_plan": true
+    },
+    "opencode-go": {
+      "ttl_seconds": 1800
+    },
+    "deepseek": {
+      "ttl_seconds": 1800
+    },
+    "google": {
+      "ttl_seconds": 300
+    },
+    "openai": {
+      "ttl_seconds": 300
+    }
   }
 }
