@@ -10,6 +10,7 @@ applied idempotently by `task install`. The Claude Code counterpart is the sibli
 |---|---|---|
 | Instructions block | `instructions/token-discipline.md` | `~/.config/opencode/AGENTS.md` (marked block `TOKEN_DISCIPLINE`) |
 | Model guard | `instructions/model-guard.jsonc` | `~/.config/opencode/opencode.jsonc` (marked block `MODEL_GUARD`) |
+| Model lock plugin | `plugins/model-lock.ts` | `~/.config/opencode/plugins/model-lock.ts` |
 | RTK | `task install:rtk` | `~/.local/bin/rtk` + `~/.config/opencode/plugins/rtk.ts` |
 | CodeGraph | `task install:codegraph` | npm global + `mcp.servers.codegraph` in `opencode.jsonc`; `task index:repos` indexes every repo |
 | context-mode | `task install:context-mode` | `plugins` in `opencode.jsonc` |
@@ -44,6 +45,9 @@ task uninstall    # remove the instructions block
   drains the account at any token count. Edit `instructions/model-guard.jsonc` to change
   the list, then `task install:models`. The block owns `model`, `policies`, `providers` and
   `agents`; the script refuses to apply if one of them already exists outside the block.
+- **Model lock plugin** (`plugins/model-lock.ts`): locks each session ID to its
+  initial `providerID/modelID` (and thinking `variant`) on the first prompt so
+  mid-session switches are blocked instead of busting the prompt prefix cache.
 - **`opencode mcp list`** in 2.1.x does not show servers under `mcp.servers`; check with
   `opencode debug config`, or ask the agent to list its tools.
 - The built-in `explore` subagent is left as it is: an override replaces its prompt.

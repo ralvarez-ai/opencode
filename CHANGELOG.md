@@ -8,6 +8,10 @@ All notable changes to this repository. Format based on
 
 ### Added
 
+- Mid-session model-lock rule in `instructions/token-discipline.md` and
+  `plugins/model-lock.ts` (installed to `~/.config/opencode/plugins/model-lock.ts`
+  by `task install:plugins`) locking each session to its initial
+  `providerID/modelID` and variant.
 - `task install` for OpenCode: the `TOKEN_DISCIPLINE` block in `~/.config/opencode/AGENTS.md`
   (subagent briefs ask for caveman-style reports), RTK v1.1.0 with its OpenCode plugin
   (`--hook-only`), CodeGraph 1.6.3 registered under `mcp.servers`, and the context-mode
