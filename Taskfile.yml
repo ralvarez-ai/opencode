@@ -32,6 +32,7 @@ tasks:
       - task: install:instructions
       - task: install:models
       - task: install:ignore
+      - task: install:cache-watch
       - task: install:plugins
       - task: install:tools
       - task: check
@@ -55,16 +56,30 @@ tasks:
     cmds:
       - python3 {{.READ_IGNORE}} "{{.OC_DIR}}" instructions/read-ignore.json
 
+  install:cache-watch:
+    desc: Install plan/provider cache TTL config to cache-watch.json
+    status:
+      - cmp -s instructions/cache-watch.json "{{.OC_DIR}}/cache-watch.json"
+    cmds:
+      - |
+        set -eu
+        mkdir -p "{{.OC_DIR}}"
+        install -m 0644 instructions/cache-watch.json "{{.OC_DIR}}/cache-watch.json"
+        echo "  ✓ cache-watch.json"
+
   install:plugins:
-    desc: Install the model-lock plugin into OpenCode plugins/
+    desc: Install the model-lock and cache-watch plugins into OpenCode plugins/
     status:
       - cmp -s plugins/model-lock.ts "{{.OC_DIR}}/plugins/model-lock.ts"
+      - cmp -s plugins/cache-watch.ts "{{.OC_DIR}}/plugins/cache-watch.ts"
     cmds:
       - |
         set -eu
         mkdir -p "{{.OC_DIR}}/plugins"
-        install -m 0644 plugins/model-lock.ts "{{.OC_DIR}}/plugins/model-lock.ts"
-        echo "  ✓ model-lock.ts"
+        for plugin in plugins/*.ts; do
+          install -m 0644 "$plugin" "{{.OC_DIR}}/plugins/$(basename "$plugin")"
+          echo "  ✓ $(basename "$plugin")"
+        done
 
   install:tools:
     desc: Install RTK, CodeGraph and context-mode and wire them into OpenCode
@@ -122,7 +137,9 @@ tasks:
         if python3 {{.BLOCK}} "$dir/AGENTS.md" instructions/token-discipline.md TOKEN_DISCIPLINE --check; then note ok "AGENTS.md block"; else note MISS "AGENTS.md block"; gaps=$((gaps+1)); fi
         if python3 {{.MODEL_GUARD}} "$dir" instructions/model-guard.jsonc --check; then note ok "model guard"; else note MISS "model guard"; gaps=$((gaps+1)); fi
         if python3 {{.READ_IGNORE}} "$dir" instructions/read-ignore.json --check; then note ok "read ignore"; else note MISS "read ignore"; gaps=$((gaps+1)); fi
+        if cmp -s instructions/cache-watch.json "$dir/cache-watch.json" 2>/dev/null; then note ok "cache-watch.json"; else note MISS "cache-watch.json"; gaps=$((gaps+1)); fi
         if cmp -s plugins/model-lock.ts "$dir/plugins/model-lock.ts" 2>/dev/null; then note ok "model-lock plugin"; else note MISS "model-lock plugin"; gaps=$((gaps+1)); fi
+        if cmp -s plugins/cache-watch.ts "$dir/plugins/cache-watch.ts" 2>/dev/null; then note ok "cache-watch plugin"; else note MISS "cache-watch plugin"; gaps=$((gaps+1)); fi
         if rtk gain >/dev/null 2>&1 && [ -f "$dir/plugins/rtk.ts" ]; then note ok "rtk {{.RTK_VERSION}}"; else note MISS "rtk"; gaps=$((gaps+1)); fi
         if command -v codegraph >/dev/null && cfg_has '"codegraph"'; then note ok "codegraph"; else note MISS "codegraph"; gaps=$((gaps+1)); fi
         if cfg_has '"context-mode"'; then note ok "context-mode"; else note MISS "context-mode"; gaps=$((gaps+1)); fi
@@ -180,10 +197,11 @@ tasks:
       - python3 {{.BLOCK}} "{{.OC_DIR}}/AGENTS.md" instructions/token-discipline.md TOKEN_DISCIPLINE --remove
       - python3 {{.MODEL_GUARD}} "{{.OC_DIR}}" instructions/model-guard.jsonc --remove
       - python3 {{.READ_IGNORE}} "{{.OC_DIR}}" instructions/read-ignore.json --remove
-      - rm -f "{{.OC_DIR}}/plugins/model-lock.ts"
+      - rm -f "{{.OC_DIR}}/cache-watch.json" "{{.OC_DIR}}/plugins/model-lock.ts" "{{.OC_DIR}}/plugins/cache-watch.ts"
 
   lint:
     desc: Syntax-check the scripts
     cmds:
       - python3 -m py_compile scripts/apply-block.py scripts/apply-model-guard.py scripts/apply-read-ignore.py
+      - jq empty instructions/cache-watch.json instructions/read-ignore.json
       - echo ok
