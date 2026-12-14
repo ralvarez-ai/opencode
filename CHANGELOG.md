@@ -6,6 +6,13 @@ All notable changes to this repository. Format based on
 
 ## [Unreleased]
 
+### Added
+
+- `scripts/apply-mcp.py` and `task install:colab-mcp`: registers
+  `mcp.servers.colab-mcp` (`uvx git+https://github.com/googlecolab/colab-mcp`)
+  in `~/.config/opencode/opencode.jsonc` while preserving JSONC comment blocks,
+  covered in `task check` and `task lint`.
+
 ### Changed
 
 - Delegated `install:rtk` binary and `~/.config/rtk/` setup to the sibling

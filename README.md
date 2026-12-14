@@ -17,6 +17,7 @@ applied idempotently by `task install`. The Claude Code counterpart is the sibli
 | RTK | `task install:rtk` | delegates core binary + `~/.config/rtk/` to `../rtk` and installs `~/.config/opencode/plugins/rtk.ts` |
 | CodeGraph | `task install:codegraph` | npm global + `mcp.servers.codegraph` in `opencode.jsonc`; `task index:repos` indexes every repo |
 | context-mode | `task install:context-mode` | `plugins` in `opencode.jsonc` |
+| Colab MCP | `task install:colab-mcp` | `mcp.servers.colab-mcp` (`uvx git+https://github.com/googlecolab/colab-mcp`) in `opencode.jsonc` |
 
 ```bash
 task              # list the tasks
@@ -39,6 +40,11 @@ task uninstall    # remove the instructions block
   `codegraph telemetry off` disables it.
 - **context-mode** loads its `ctx_*` tools and routing hooks. Measure what it injects
   before trusting it on long sessions (the `claude` repo has the audit).
+- **Colab MCP** (`task install:colab-mcp`) registers `mcp.servers.colab-mcp`
+  (`uvx git+https://github.com/googlecolab/colab-mcp`) inside `opencode.jsonc`
+  via `scripts/apply-mcp.py`, preserving all `// *_START` JSONC comment blocks
+  for browser `.ipynb` workflows; use `colab` CLI (`colab run` / `colab exec`)
+  for headless GPU jobs.
 - **Model guard** keeps spend on `opencode-go` and the included `google-ai-plan` (Google AI
   Ultra OAuth): a `provider.use` policy denies every other provider (this is V2's
   replacement for `enabled_providers`/`disabled_providers`),

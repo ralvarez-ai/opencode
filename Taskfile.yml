@@ -15,10 +15,12 @@ vars:
   MODEL_GUARD: '{{.TASKFILE_DIR}}/scripts/apply-model-guard.py'
   COMPACTION: '{{.TASKFILE_DIR}}/scripts/apply-compaction.py'
   READ_IGNORE: '{{.TASKFILE_DIR}}/scripts/apply-read-ignore.py'
+  MCP_APPLY: '{{.TASKFILE_DIR}}/scripts/apply-mcp.py'
   PROJECTS_ROOT:
     sh: echo "${PROJECTS_ROOT:-$HOME/Dev/active/projects}"
   RTK_REPO: '{{.TASKFILE_DIR}}/../rtk'
   CODEGRAPH_VERSION: 1.6.7
+  COLAB_MCP_REPO: git+https://github.com/googlecolab/colab-mcp
 
 tasks:
   default:
@@ -94,11 +96,12 @@ tasks:
         done
 
   install:tools:
-    desc: Install RTK, CodeGraph and context-mode and wire them into OpenCode
+    desc: Install RTK, CodeGraph, context-mode, and Colab MCP and wire them into OpenCode
     cmds:
       - task: install:rtk
       - task: install:codegraph
       - task: install:context-mode
+      - task: install:colab-mcp
 
   install:rtk:
     desc: Install RTK core via ../rtk and register its OpenCode plugin, no RTK.md
@@ -126,6 +129,13 @@ tasks:
           opencode plugin add context-mode
         fi
 
+  install:colab-mcp:
+    desc: Register the Colab MCP server (browser notebook bridge) in OpenCode
+    status:
+      - python3 {{.MCP_APPLY}} "{{.OC_DIR}}" colab-mcp --check -- uvx {{.COLAB_MCP_REPO}}
+    cmds:
+      - python3 {{.MCP_APPLY}} "{{.OC_DIR}}" colab-mcp -- uvx {{.COLAB_MCP_REPO}}
+
   check:
     desc: Report the state of each piece (read-only)
     silent: true
@@ -147,6 +157,7 @@ tasks:
         if task --silent --dir "{{.RTK_REPO}}" --taskfile "{{.RTK_REPO}}/Taskfile.yml" check:core >/dev/null 2>&1 && [ -f "$dir/plugins/rtk.ts" ]; then note ok "rtk (../rtk + rtk.ts)"; else note MISS "rtk"; gaps=$((gaps+1)); fi
         if command -v codegraph >/dev/null && cfg_has '"codegraph"'; then note ok "codegraph"; else note MISS "codegraph"; gaps=$((gaps+1)); fi
         if cfg_has '"context-mode"'; then note ok "context-mode"; else note MISS "context-mode"; gaps=$((gaps+1)); fi
+        if uvx --version >/dev/null 2>&1 && python3 {{.MCP_APPLY}} "$dir" colab-mcp --check -- uvx {{.COLAB_MCP_REPO}}; then note ok "colab-mcp"; else note MISS "colab-mcp"; gaps=$((gaps+1)); fi
         repos=$(task --silent check:repos)
         echo "$repos"
         echo "$repos" | grep -q MISS && gaps=$((gaps+1))
@@ -207,6 +218,6 @@ tasks:
   lint:
     desc: Syntax-check the scripts
     cmds:
-      - python3 -m py_compile scripts/jsonc_block.py scripts/apply-block.py scripts/apply-model-guard.py scripts/apply-compaction.py scripts/apply-read-ignore.py
+      - python3 -m py_compile scripts/jsonc_block.py scripts/apply-block.py scripts/apply-model-guard.py scripts/apply-compaction.py scripts/apply-read-ignore.py scripts/apply-mcp.py
       - jq empty instructions/cache-watch.json instructions/read-ignore.json
       - echo ok
