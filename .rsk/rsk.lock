@@ -19,3 +19,23 @@ version = 1
   name = "docs-architect"
   version = "1.2.3"
   source = "registry"
+
+[[skills]]
+  name = "commit-author"
+  version = "1.12.2"
+  source = "registry"
+
+[[skills]]
+  name = "unslop"
+  version = "1.0.0"
+  source = "registry"
+
+[[skills]]
+  name = "comment-hygiene"
+  version = "0.3.3"
+  source = "registry"
+
+[[skills]]
+  name = "guardrail-builder"
+  version = "1.0.0"
+  source = "registry"
