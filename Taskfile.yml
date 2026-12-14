@@ -18,7 +18,7 @@ vars:
   PROJECTS_ROOT:
     sh: echo "${PROJECTS_ROOT:-$HOME/Dev/active/projects}"
   RTK_VERSION: v1.1.0
-  CODEGRAPH_VERSION: 1.6.3
+  CODEGRAPH_VERSION: 1.6.7
 
 tasks:
   default:
