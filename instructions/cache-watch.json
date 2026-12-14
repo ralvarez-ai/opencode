@@ -25,6 +25,9 @@
     "google": {
       "ttl_seconds": 300
     },
+    "google-ai-plan": {
+      "ttl_seconds": 300
+    },
     "openai": {
       "ttl_seconds": 300
     }

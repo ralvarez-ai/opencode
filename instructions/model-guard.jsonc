@@ -1,6 +1,7 @@
-// Model guard — only the opencode-go provider, no Claude, nothing above
-// $2/M output tokens (models.dev prices, 2026-12). Appended to
-// ~/.config/opencode/opencode.jsonc by `task install:models`.
+// Model guard — only opencode-go and google-ai-plan (Google AI Ultra OAuth),
+// no Claude, nothing above $2/M output tokens on opencode-go (models.dev
+// prices, 2026-12). Appended to ~/.config/opencode/opencode.jsonc by
+// `task install:models`.
 //
 // Claude Haiku is the exception to the price rule: the rest of the catalog is
 // subsidised, Haiku is not, so its low list price is billed in full and drains
@@ -8,7 +9,8 @@
 "model": "opencode-go/deepseek-v4.1-flash",
 "policies": [
   { "action": "provider.use", "resource": "*", "effect": "deny" },
-  { "action": "provider.use", "resource": "opencode-go", "effect": "allow" }
+  { "action": "provider.use", "resource": "opencode-go", "effect": "allow" },
+  { "action": "provider.use", "resource": "google-ai-plan", "effect": "allow" }
 ],
 "providers": {
   "opencode-go": {

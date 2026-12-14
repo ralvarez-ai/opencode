@@ -45,7 +45,7 @@ tasks:
       - python3 {{.BLOCK}} "{{.OC_DIR}}/AGENTS.md" instructions/token-discipline.md TOKEN_DISCIPLINE
 
   install:models:
-    desc: Allow only opencode-go, disable Claude and the pricier models, pin the cheap default (backs up first)
+    desc: Allow only opencode-go and google-ai-plan, disable Claude and pricier opencode-go models, pin the cheap default (backs up first)
     status:
       - python3 {{.MODEL_GUARD}} "{{.OC_DIR}}" instructions/model-guard.jsonc --check
     cmds:
