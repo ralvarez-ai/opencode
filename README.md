@@ -39,8 +39,9 @@ task uninstall    # remove the instructions block
   `codegraph telemetry off` disables it.
 - **context-mode** loads its `ctx_*` tools and routing hooks. Measure what it injects
   before trusting it on long sessions (the `claude` repo has the audit).
-- **Model guard** keeps spend on `opencode-go`: a `provider.use` policy denies every other
-  provider (this is V2's replacement for `enabled_providers`/`disabled_providers`),
+- **Model guard** keeps spend on `opencode-go` and the included `google-ai-plan` (Google AI
+  Ultra OAuth): a `provider.use` policy denies every other provider (this is V2's
+  replacement for `enabled_providers`/`disabled_providers`),
   `providers.opencode-go.models.*.disabled` hides Claude and every model above $2/M output
   tokens, and the root `model` plus the hidden `title`, `summary` and `compaction` agents are
   pinned to `opencode-go/deepseek-v4.1-flash`. Claude is the exception to that threshold:
@@ -56,9 +57,9 @@ task uninstall    # remove the instructions block
   `opencode.jsonc` using the `compaction` agent pinned by `MODEL_GUARD`.
 - **Cache watch plugin** (`plugins/cache-watch.ts` + `instructions/cache-watch.json`):
   predicts prompt-cache expiry per provider/plan TTL (`opencode-go` 30m,
-  `google` 5m, `anthropic` 5m Pro / 1h Max; overridable via `OPENCODE_PLAN` or
-  `OPENCODE_CACHE_TTL_SECONDS`) and blocks once per expired idle episode so you
-  can `/clear` or resend deliberately.
+  `google` / `google-ai-plan` 5m, `anthropic` 5m Pro / 1h Max; overridable via
+  `OPENCODE_PLAN` or `OPENCODE_CACHE_TTL_SECONDS`) and blocks once per expired
+  idle episode so you can `/clear` or resend deliberately.
 - **`opencode mcp list`** in 2.1.x does not show servers under `mcp.servers`; check with
   `opencode debug config`, or ask the agent to list its tools.
 - The built-in `explore` subagent is left as it is: an override replaces its prompt.

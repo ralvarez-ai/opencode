@@ -6,6 +6,22 @@ All notable changes to this repository. Format based on
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-14
+
+### Added
+
+- `docs/backlog/done/` item (`g4p9k2`) recording `google-ai-plan` enablement in
+  model guard and cache-watch.
+
+### Changed
+
+- `instructions/model-guard.jsonc`: allow `google-ai-plan` (Google AI Ultra
+  OAuth) alongside `opencode-go` in the `provider.use` policy while keeping the
+  default `model` and hidden `title`, `summary`, and `compaction` agents pinned
+  to `opencode-go/deepseek-v4.1-flash`.
+- `instructions/cache-watch.json`: add `google-ai-plan` with a `300`s (5m)
+  prompt-cache TTL matching `google`.
+
 ## [0.3.0] - 2026-12-13
 
 ### Added
