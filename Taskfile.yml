@@ -17,7 +17,7 @@ vars:
   READ_IGNORE: '{{.TASKFILE_DIR}}/scripts/apply-read-ignore.py'
   PROJECTS_ROOT:
     sh: echo "${PROJECTS_ROOT:-$HOME/Dev/active/projects}"
-  RTK_VERSION: v1.1.0
+  RTK_REPO: '{{.TASKFILE_DIR}}/../rtk'
   CODEGRAPH_VERSION: 1.6.7
 
 tasks:
@@ -101,20 +101,10 @@ tasks:
       - task: install:context-mode
 
   install:rtk:
-    desc: Install RTK (checksum-verified installer) and its OpenCode plugin, no RTK.md
-    status:
-      - test "$(rtk --version 2>/dev/null)" = "rtk {{trimPrefix "v" .RTK_VERSION}}"
-      - test -f "{{.OC_DIR}}/plugins/rtk.ts"
+    desc: Install RTK core via ../rtk and register its OpenCode plugin, no RTK.md
     cmds:
-      - |
-        set -eu
-        tmp=$(mktemp -d)
-        trap 'rm -rf "$tmp"' EXIT
-        curl -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/refs/heads/master/install.sh -o "$tmp/install.sh"
-        RTK_VERSION={{.RTK_VERSION}} sh "$tmp/install.sh"
-        rtk gain >/dev/null || { echo "rtk gain failed: wrong rtk binary on PATH?" >&2; exit 1; }
-        # --opencode also (re)applies the Claude Code hook; RTK has no OpenCode-only mode.
-        rtk init -g --opencode --hook-only --auto-patch
+      - task --dir '{{.RTK_REPO}}' --taskfile '{{.RTK_REPO}}/Taskfile.yml' install:core
+      - task --dir '{{.RTK_REPO}}' --taskfile '{{.RTK_REPO}}/Taskfile.yml' install:agent:opencode
 
   install:codegraph:
     desc: Install CodeGraph and register its MCP server in OpenCode (index repos with codegraph init)
@@ -154,7 +144,7 @@ tasks:
         if cmp -s lib/plugin-common.ts "$dir/lib/plugin-common.ts" 2>/dev/null; then note ok "plugin-common lib"; else note MISS "plugin-common lib"; gaps=$((gaps+1)); fi
         if cmp -s plugins/model-lock.ts "$dir/plugins/model-lock.ts" 2>/dev/null; then note ok "model-lock plugin"; else note MISS "model-lock plugin"; gaps=$((gaps+1)); fi
         if cmp -s plugins/cache-watch.ts "$dir/plugins/cache-watch.ts" 2>/dev/null; then note ok "cache-watch plugin"; else note MISS "cache-watch plugin"; gaps=$((gaps+1)); fi
-        if rtk gain >/dev/null 2>&1 && [ -f "$dir/plugins/rtk.ts" ]; then note ok "rtk {{.RTK_VERSION}}"; else note MISS "rtk"; gaps=$((gaps+1)); fi
+        if task --silent --dir "{{.RTK_REPO}}" --taskfile "{{.RTK_REPO}}/Taskfile.yml" check:core >/dev/null 2>&1 && [ -f "$dir/plugins/rtk.ts" ]; then note ok "rtk (../rtk + rtk.ts)"; else note MISS "rtk"; gaps=$((gaps+1)); fi
         if command -v codegraph >/dev/null && cfg_has '"codegraph"'; then note ok "codegraph"; else note MISS "codegraph"; gaps=$((gaps+1)); fi
         if cfg_has '"context-mode"'; then note ok "context-mode"; else note MISS "context-mode"; gaps=$((gaps+1)); fi
         repos=$(task --silent check:repos)

@@ -14,7 +14,7 @@ applied idempotently by `task install`. The Claude Code counterpart is the sibli
 | Model lock plugin | `plugins/model-lock.ts` | `~/.config/opencode/plugins/model-lock.ts` |
 | Cache watch config | `instructions/cache-watch.json` | `~/.config/opencode/cache-watch.json` |
 | Cache watch plugin | `plugins/cache-watch.ts` | `~/.config/opencode/plugins/cache-watch.ts` |
-| RTK | `task install:rtk` | `~/.local/bin/rtk` + `~/.config/opencode/plugins/rtk.ts` |
+| RTK | `task install:rtk` | delegates core binary + `~/.config/rtk/` to `../rtk` and installs `~/.config/opencode/plugins/rtk.ts` |
 | CodeGraph | `task install:codegraph` | npm global + `mcp.servers.codegraph` in `opencode.jsonc`; `task index:repos` indexes every repo |
 | context-mode | `task install:context-mode` | `plugins` in `opencode.jsonc` |
 

@@ -6,6 +6,12 @@ All notable changes to this repository. Format based on
 
 ## [Unreleased]
 
+### Changed
+
+- Delegated `install:rtk` binary and `~/.config/rtk/` setup to the sibling
+  `../rtk` repository (`v1.3.0`, `rtk:posthook`, trusted `filters.toml`), keeping
+  only OpenCode plugin registration here.
+
 ## [0.4.0] - 2026-12-14
 
 ### Added
