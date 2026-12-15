@@ -1,7 +1,8 @@
-// Model guard — only opencode-go and google-ai-plan (Google AI Ultra OAuth),
-// no Claude, nothing above $2/M output tokens on opencode-go (models.dev
-// prices, 2026-12). Appended to ~/.config/opencode/opencode.jsonc by
-// `task install:models`.
+// Model guard — only opencode-go, google-ai-plan (Google AI Ultra OAuth) and
+// the self-hosted colab-qwen4 provider (local vLLM on the Colab G4, no API
+// spend), no Claude, nothing above $2/M output tokens on opencode-go
+// (models.dev prices, 2026-12). Appended to ~/.config/opencode/opencode.jsonc
+// by `task install:models`.
 //
 // Claude Haiku is the exception to the price rule: the rest of the catalog is
 // subsidised, Haiku is not, so its low list price is billed in full and drains
@@ -10,7 +11,8 @@
 "policies": [
   { "action": "provider.use", "resource": "*", "effect": "deny" },
   { "action": "provider.use", "resource": "opencode-go", "effect": "allow" },
-  { "action": "provider.use", "resource": "google-ai-plan", "effect": "allow" }
+  { "action": "provider.use", "resource": "google-ai-plan", "effect": "allow" },
+  { "action": "provider.use", "resource": "colab-qwen4", "effect": "allow" }
 ],
 "providers": {
   "opencode-go": {
@@ -27,6 +29,37 @@
       "minimax-m4": { "disabled": true },
       "step-5": { "disabled": true },
       "hy4": { "disabled": true }
+    }
+  },
+  "colab-qwen4": {
+    "name": "Colab G4 (Qwen4)",
+    "package": "@opencode/ai/providers/openai-compatible",
+    "settings": {
+      "baseURL": "{env:COLAB_VLLM_URL}",
+      "apiKey": "{env:COLAB_VLLM_API_KEY}"
+    },
+    "models": {
+      "qwen4": {
+        "modelID": "qwen4",
+        "name": "Qwen4-35B-A3B (FP8)",
+        "capabilities": {
+          "tools": true,
+          "input": ["text"],
+          "output": ["text"]
+        },
+        "compatibility": {
+          "reasoningField": "reasoning_content"
+        },
+        "limit": {
+          "context": 131072,
+          "output": 32768
+        },
+        "body": {
+          "temperature": 1.0,
+          "top_p": 0.95,
+          "top_k": 20
+        }
+      }
     }
   }
 },

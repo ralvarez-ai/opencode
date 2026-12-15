@@ -15,6 +15,10 @@ All notable changes to this repository. Format based on
 
 ### Changed
 
+- `instructions/model-guard.jsonc`: allow the self-hosted `colab-qwen4` provider
+  (Qwen4 on the Colab G4, `COLAB_VLLM_URL`/`COLAB_VLLM_API_KEY` env refs) alongside
+  `opencode-go` and `google-ai-plan`; default `model` and hidden agents stay on
+  `opencode-go/deepseek-v4.1-flash`.
 - Delegated `install:rtk` binary and `~/.config/rtk/` setup to the sibling
   `../rtk` repository (`v1.3.0`, `rtk:posthook`, trusted `filters.toml`), keeping
   only OpenCode plugin registration here.
