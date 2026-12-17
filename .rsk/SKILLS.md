@@ -98,7 +98,7 @@ Invoke the full skill when: scaffolding or auditing a repo's tooling layer, choo
 
 Full guide: invoke the repo-tooling-architect skill.
 
-## docs-architect v1.3.1
+## docs-architect v1.3.2
 
 Purpose: one `docs/` tree where the folder is the doc type, frontmatter is the state, and moving a file is a state change.
 
