@@ -35,8 +35,8 @@
     "name": "Colab G4 (Qwen4)",
     "package": "@opencode/ai/providers/openai-compatible",
     "settings": {
-      "baseURL": "{env:COLAB_VLLM_URL}",
-      "apiKey": "{env:COLAB_VLLM_API_KEY}"
+      "baseURL": "https://llm.ralvarez.dev/v1",
+      "apiKey": "{file:~/Secrets/personal/qwen4-colab/vllm-api-key}"
     },
     "models": {
       "qwen4": {
