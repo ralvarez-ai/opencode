@@ -44,3 +44,8 @@ version = 1
   name = "test-designer"
   version = "1.6.1"
   source = "registry"
+
+[[skills]]
+  name = "typescript-architect"
+  version = "1.0.0"
+  source = "registry"
