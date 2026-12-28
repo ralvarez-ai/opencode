@@ -18,6 +18,7 @@ import shutil
 import sys
 import time
 from pathlib import Path
+from typing import TypedDict
 
 START = "// READ_IGNORE_START"
 END = "// READ_IGNORE_END"
@@ -33,6 +34,14 @@ MIN_ARGS = 3
 EXIT_OK = 0
 EXIT_ERROR = 1
 EXIT_USAGE = 2
+
+
+class PermissionEntry(TypedDict):
+    """One OpenCode permission object from the SOURCE JSON array."""
+
+    action: str
+    resource: str
+    effect: str
 
 
 class Mode(str, Enum):
@@ -55,7 +64,7 @@ def block_pattern() -> re.Pattern:
     return re.compile(r"[ \t]*" + re.escape(START) + r".*?" + re.escape(END) + r"\n?", re.S)
 
 
-def render(entries: list[dict]) -> str:
+def render(entries: list[PermissionEntry]) -> str:
     lines = [f"    {START}"]
     for i, entry in enumerate(entries):
         suffix = "," if i < len(entries) - 1 else ""

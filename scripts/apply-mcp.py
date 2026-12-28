@@ -20,6 +20,17 @@ import shutil
 import sys
 import time
 from pathlib import Path
+from typing import NotRequired, TypedDict
+
+
+class McpServerEntry(TypedDict):
+    """One entry under mcp.servers: remote (url) or local (command)."""
+
+    type: str
+    url: NotRequired[str]
+    command: NotRequired[list[str]]
+    disabled: NotRequired[bool]
+    codemode: NotRequired[bool]
 
 
 CONFIG_NAMES = ("opencode.jsonc", "opencode.json")
@@ -149,7 +160,7 @@ def indent_block(rendered: str, spaces: int) -> str:
     return "\n".join([lines[0]] + [pad + line if line else line for line in lines[1:]])
 
 
-def build_expected(args: argparse.Namespace) -> dict:
+def build_expected(args: argparse.Namespace) -> McpServerEntry:
     if args.url:
         return {"type": "remote", "url": args.url}
     return {
@@ -160,7 +171,7 @@ def build_expected(args: argparse.Namespace) -> dict:
     }
 
 
-def matches(current: object, expected: dict) -> bool:
+def matches(current: object, expected: McpServerEntry) -> bool:
     if not isinstance(current, dict):
         return False
     if expected["type"] == "remote":
