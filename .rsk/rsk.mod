@@ -5,6 +5,7 @@ pinned = ["rsk-guide", "token-economy", "repo-tooling-architect", "docs-architec
 [skills]
   comment-hygiene = "*"
   commit-author = "*"
+  d2-architect = "*"
   docs-architect = "*"
   guardrail-builder = "*"
   repo-tooling-architect = "*"
