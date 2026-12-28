@@ -23,6 +23,38 @@ vars:
   COLAB_MCP_REPO: git+https://github.com/googlecolab/colab-mcp
 
 tasks:
+  # docs diagrams
+  docs:diagrams:
+    desc: "Render docs/diagrams sources to .svg: every .d2 via d2 (required), every .mmd via mmdc (optional, skipped when absent)"
+    preconditions:
+      - sh: command -v d2
+        msg: "d2 not found on PATH. Install it (GOBIN=~/.local/bin go install github.com/d2lang/d2@latest or https://d2lang.com/tour/install), then re-run."
+    cmds:
+      - |
+        set -e
+        [ -d docs/diagrams ] || { echo "no docs/diagrams/ directory"; exit 0; }
+        d2_files=$(find docs/diagrams -name '*.d2' | sort)
+        if [ -n "$d2_files" ]; then
+          for f in $d2_files; do
+            echo "d2: $f -> ${f%.d2}.svg"
+            d2 "$f" "${f%.d2}.svg"
+          done
+        else
+          echo "no .d2 files found under docs/diagrams/"
+        fi
+        if command -v mmdc >/dev/null 2>&1; then
+          mmd_files=$(find docs/diagrams -name '*.mmd' | sort)
+          if [ -n "$mmd_files" ]; then
+            for f in $mmd_files; do
+              echo "mmdc: $f -> ${f%.mmd}.svg"
+              mmdc -i "$f" -o "${f%.mmd}.svg"
+            done
+          else
+            echo "no .mmd files found under docs/diagrams/"
+          fi
+        else
+          echo "mmdc not on PATH: skipping .mmd (GitHub renders .mmd file views natively; install @mermaid-js/mermaid-cli only for local exports)"
+        fi
   default:
     desc: List the tasks
     silent: true
